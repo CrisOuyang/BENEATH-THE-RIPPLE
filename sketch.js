@@ -1,5 +1,5 @@
 // ============================================================
-//  BENEATH THE RIPPLES — 性能优化版 + 怪物 AI 状态机
+//  BENEATH THE RIPPLES — optimized + monster AI state machine
 // ============================================================
  
 let cam;
@@ -43,7 +43,7 @@ const DAMAGE_PER_FRAME = 0.025;
 const BOAT_ACCEL = 0.08;
 const BOAT_DAMPING = 0.72;
 
-// --- 说明页 ---
+// --- instructions screen ---
 let instrMoveTimer = 0;
 let instrHideTimer = 0;
 let instrMoveDone = false;
@@ -53,7 +53,7 @@ let instrPageBtnTimer = 0;
 let titleBoatY = 0;
 let titleBoatTimer = 0;
 let buttonHoverTimer = 0;
-const BUTTON_HOLD_FRAMES = 90; // 1.5秒 @60fps
+const BUTTON_HOLD_FRAMES = 90; // 1.5s @60fps
 let pointer;
 let rawPointer;
 let trackingFound = false;
@@ -182,7 +182,7 @@ function draw() {
 
     health = min(health + 0.005, MAX_HEALTH);
 
-    // 方案D：距离决定充能速率，离怪物越近充得越快
+    // charge rate scales with proximity — closer = faster
     if (lastKnownMonsterDist !== null) {
       let chargeRate = constrain(map(lastKnownMonsterDist, 400, 0, 0.0065, 0.104), 0.0065, 0.104);
       chargeLevel = min(MAX_CHARGE, chargeLevel + chargeRate);
@@ -279,7 +279,7 @@ function updateTracking() {
     }
   }
 
-  // 有效范围：至少1个点，最多50个点（手电光斑大小）
+  // valid range: at least 1 pixel, at most 50 (flashlight beam size)
   if (maxB > BRIGHTNESS_THRESHOLD && brightCount >= 1 && brightCount <= 50) {
     trackingFound = true;
     rawPointer.x = (1 - maxX / (cols - 1)) * width;
@@ -524,7 +524,7 @@ function drawUI(monsterState, energy, distToMonster, damageRadius) {
     text('ABSORBING THE ABYSS', width / 2, height * 0.82);
   }
 
-  // 隐匿状态显示指南针
+  // show compass in stealth mode
   if (stealthActive) {
     drawCompass(monster);
   }
@@ -565,17 +565,17 @@ function drawChargeBar(x, y) {
 }
 
 // ============================================================
-// 指南针 — 仅隐匿状态显示，指向怪物方向，有噪声抖动
+// compass — stealth mode only, points toward monster with noise jitter
 // ============================================================
 function drawCompass(monster) {
   const CX = width - 60;
   const CY = height - 60;
   const R = 28;
 
-  // 指向怪物的角度
+  // angle toward monster
   let angle = atan2(monster.pos.y - boat.y, monster.pos.x - boat.x);
 
-  // 噪声抖动：怪物越近越剧烈
+  // noise jitter — stronger when monster is closer
   let jitter = map(noise(frameCount * 0.04), 0, 1, -0.18, 0.18);
   if (lastKnownMonsterDist !== null) {
     let proximity = constrain(map(lastKnownMonsterDist, 400, 0, 0, 1), 0, 1);
@@ -585,13 +585,13 @@ function drawCompass(monster) {
 
   push();
 
-  // 外圈
+  // outer ring
   noFill();
   stroke(80, 130, 160, 160);
   strokeWeight(1);
   ellipse(CX, CY, R * 2, R * 2);
 
-  // 刻度（8个方向）
+  // tick marks (8 directions)
   stroke(80, 130, 160, 100);
   strokeWeight(0.5);
   for (let i = 0; i < 8; i++) {
@@ -605,7 +605,7 @@ function drawCompass(monster) {
     );
   }
 
-  // 指针几何
+  // needle geometry
   let tipX  = CX + cos(angle) * (R - 5);
   let tipY  = CY + sin(angle) * (R - 5);
   let tailX = CX + cos(angle + PI) * (R * 0.4);
@@ -613,7 +613,7 @@ function drawCompass(monster) {
   let perpX = cos(angle + HALF_PI) * 4;
   let perpY = sin(angle + HALF_PI) * 4;
 
-  // 尾翼（暗蓝）
+  // tail (dark blue)
   fill(60, 100, 140, 180);
   noStroke();
   triangle(
@@ -622,7 +622,7 @@ function drawCompass(monster) {
     CX, CY
   );
 
-  // 针尖（暗红，呼吸闪烁）
+  // tip (dark red, pulsing)
   let pulseAlpha = map(sin(frameCount * 0.12), -1, 1, 160, 240);
   fill(200, 50, 50, pulseAlpha);
   triangle(
@@ -631,12 +631,12 @@ function drawCompass(monster) {
     CX - perpX, CY - perpY
   );
 
-  // 中心点
+  // center dot
   fill(200, 200, 220, 200);
   noStroke();
   ellipse(CX, CY, 5, 5);
 
-  // 标签
+  // label
   textFont('Press Start 2P');
   textSize(6);
   textAlign(CENTER);
@@ -650,14 +650,14 @@ function drawCompass(monster) {
 function drawInstructions() {
   background(5, 5, 10);
 
-  // 摄像头背景
+  // camera background
   if (cam.pixels.length > 0) {
     tint(255, 50);
     image(cam, width, 0, -width, height);
     noTint();
   }
 
-  // 水波背景
+  // water ripple background
   let t = frameCount * 0.012;
   noStroke();
   for (let y = height * 0.0; y < height; y += 18) {
@@ -670,7 +670,7 @@ function drawInstructions() {
   textFont('Press Start 2P');
   textAlign(CENTER);
 
-  // 叙事文案
+  // narrative text
   let fadeA = constrain(map(frameCount, 0, 60), 0, 1);
   textSize(8);
   fill(100, 180, 220, 180 * fadeA);
@@ -678,19 +678,19 @@ function drawInstructions() {
   fill(120, 160, 180, 150 * fadeA);
   text('THE VOID OFFERS REFUGE TO THE VOICELESS.', width / 2, height * 0.18);
 
-  // 分隔线
+  // divider
   stroke(40, 80, 100, 80);
   strokeWeight(1);
   line(width * 0.2, height * 0.23, width * 0.8, height * 0.23);
   noStroke();
 
-  // ── 练习一：移动 ──
+  // -- practice 1: move --
   let box1X = width * 0.15;
   let box1Y = height * 0.27;
   let boxW  = width * 0.32;
   let boxH  = height * 0.28;
 
-  // 更新移动计时
+  // update move timer
   let bprev = boat.copy();
   if (trackingFound) {
     boatVel.x += (pointer.x - boat.x) * BOAT_ACCEL;
@@ -709,13 +709,13 @@ function drawInstructions() {
     instrMoveTimer = max(instrMoveTimer - 1, 0);
   }
 
-  // 练习一外框
+  // practice 1 border
   stroke(instrMoveDone ? color(60, 200, 120, 160) : color(60, 120, 160, 100));
   strokeWeight(1);
   noFill();
   rect(box1X, box1Y, boxW, boxH, 4);
 
-  // 练习一文字
+  // practice 1 text
   noStroke();
   textSize(7);
   fill(150, 200, 220, 200);
@@ -725,25 +725,25 @@ function drawInstructions() {
   fill(100, 150, 180, 160);
   text('aim light at the boat', box1X + boxW / 2, box1Y + 38);
 
-  // 进度条
+  // progress bar
   let moveProgress = instrMoveTimer / 40;
   fill(20, 40, 55);
   rect(box1X + 20, box1Y + boxH - 28, boxW - 40, 10, 2);
   fill(instrMoveDone ? color(60, 200, 120) : color(60, 160, 220));
   rect(box1X + 20, box1Y + boxH - 28, (boxW - 40) * moveProgress, 10, 2);
 
-  // Good 提示
+  // good feedback
   if (instrMoveDone) {
     textSize(9);
     fill(60, 220, 120, 220);
     text('GOOD', box1X + boxW / 2, box1Y + boxH / 2 + 10);
   }
 
-  // ── 练习二：隐匿 ──
+  // -- practice 2: vanish --
   let box2X = width * 0.53;
   let box2Y = height * 0.27;
 
-  // 更新隐匿计时
+  // update hide timer
   if (!trackingFound) {
     instrHideTimer = min(instrHideTimer + 1, STEALTH_THRESHOLD);
     if (instrHideTimer >= STEALTH_THRESHOLD) instrHideDone = true;
@@ -751,13 +751,13 @@ function drawInstructions() {
     instrHideTimer = max(instrHideTimer - 1, 0);
   }
 
-  // 练习二外框
+  // practice 2 border
   stroke(instrHideDone ? color(60, 200, 120, 160) : color(60, 120, 160, 100));
   strokeWeight(1);
   noFill();
   rect(box2X, box2Y, boxW, boxH, 4);
 
-  // 练习二文字
+  // practice 2 text
   noStroke();
   textSize(7);
   fill(150, 200, 220, 200);
@@ -767,14 +767,14 @@ function drawInstructions() {
   fill(100, 150, 180, 160);
   text('cover your light', box2X + boxW / 2, box2Y + 38);
 
-  // 进度条
+  // progress bar
   let hideProgress = instrHideTimer / STEALTH_THRESHOLD;
   fill(20, 40, 55);
   rect(box2X + 20, box2Y + boxH - 28, boxW - 40, 10, 2);
   fill(instrHideDone ? color(60, 200, 120) : color(60, 160, 220));
   rect(box2X + 20, box2Y + boxH - 28, (boxW - 40) * hideProgress, 10, 2);
 
-  // Hidden 提示
+  // hidden feedback
   if (instrHideDone) {
     textSize(9);
     fill(60, 220, 120, 220);
@@ -783,7 +783,7 @@ function drawInstructions() {
 
   drawBoat();
 
-  // ── DEEP DIVE 按钮 ──
+  // -- deep dive button --
   const DBTN_W = 200;
   const DBTN_H = 36;
   const DBTN_X = width / 2 - DBTN_W / 2;
@@ -832,7 +832,7 @@ function drawInstructions() {
   fill(dProgress > 0.5 ? color(5, 5, 10) : color(180, 220, 255));
   text('[ DEEP DIVE ]', width / 2, DBTN_Y + DBTN_H / 2);
 
-  // 光点指示
+  // light pointer indicator
   if (trackingFound) {
     noFill();
     stroke(255, 255, 100, 200);
@@ -843,7 +843,7 @@ function drawInstructions() {
     ellipse(pointer.x, pointer.y, 6, 6);
   }
 
-  // 渐晕
+  // vignette
   let grad = drawingContext.createRadialGradient(
     width / 2, height / 2, width * 0.2,
     width / 2, height / 2, width * 0.75
@@ -858,14 +858,14 @@ function drawInstructions() {
 function drawTitle() {
   background(5, 5, 10);
 
-  // 摄像头背景（半透明，帮助玩家瞄准）
+  // camera background (semi-transparent, helps player aim)
   if (cam.pixels.length > 0) {
     tint(255, 60);
     image(cam, width, 0, -width, height);
     noTint();
   }
 
-  // 水面涟漪背景
+  // water ripple background
   let t = frameCount * 0.012;
   noStroke();
   for (let y = height * 0.55; y < height; y += 18) {
@@ -877,26 +877,26 @@ function drawTitle() {
 
   textFont('Press Start 2P');
 
-  // 副标题
+  // subtitle
   textAlign(CENTER);
   textSize(9);
   fill(80, 130, 160, 180);
   text('A GAME OF LIGHT AND SHADOW', width / 2, height * 0.28);
 
-  // 主标题
+  // main title
   let titlePulse = (sin(frameCount * 0.03) + 1) / 2;
   textSize(36);
   fill(lerpColor(color(180, 220, 255), color(100, 180, 240), titlePulse));
   text('BENEATH', width / 2, height * 0.38);
   text('THE RIPPLES', width / 2, height * 0.46);
 
-  // 小船上下漂动
+  // boat bobbing animation
   titleBoatTimer += 0.04;
   titleBoatY = sin(titleBoatTimer) * 6;
   let bx = width / 2;
   let by = height * 0.595 + titleBoatY;
 
-  // 船下水波
+  // boat wake ripples
   noStroke();
   for (let i = 0; i < 3; i++) {
     let ww = 30 + i * 18;
@@ -907,7 +907,7 @@ function drawTitle() {
     ellipse(bx + wShift, wy, ww, 6);
   }
 
-  // 画船精灵
+  // draw boat sprite
   const sprite = [
     [0, 0, 3, 0, 0],
     [0, 2, 3, 0, 0],
@@ -931,13 +931,13 @@ function drawTitle() {
   }
   pop();
 
-  // DEEP DIVE 按钮（直接开始游戏）
+  // start button
   const BTN_W = 220;
   const BTN_H = 36;
   const BTN_X = width / 2 - BTN_W / 2;
   const BTN_Y = height * 0.72;
 
-  // 检测光点是否在按钮上
+  // detect if light is on button
   let onButton = trackingFound &&
     pointer.x > BTN_X && pointer.x < BTN_X + BTN_W &&
     pointer.y > BTN_Y && pointer.y < BTN_Y + BTN_H;
@@ -956,18 +956,18 @@ function drawTitle() {
 
   let progress = buttonHoverTimer / BUTTON_HOLD_FRAMES;
 
-  // 按钮背景
+  // button background
   noStroke();
   fill(15, 30, 45);
   rect(BTN_X, BTN_Y, BTN_W, BTN_H, 3);
 
-  // 进度条填充
+  // progress fill
   if (progress > 0) {
     fill(60, 160, 220, 200);
     rect(BTN_X, BTN_Y, BTN_W * progress, BTN_H, 3);
   }
 
-  // 按钮边框闪烁
+  // button border pulse
   let borderAlpha = onButton
     ? map(sin(frameCount * 0.25), -1, 1, 160, 255)
     : 100;
@@ -976,14 +976,14 @@ function drawTitle() {
   noFill();
   rect(BTN_X, BTN_Y, BTN_W, BTN_H, 3);
 
-  // 按钮文字
+  // button text
   noStroke();
   textAlign(CENTER, CENTER);
   textSize(9);
   fill(progress > 0.5 ? color(5, 5, 10) : color(180, 220, 255));
   text('[ AIM LIGHT TO START ]', width / 2, BTN_Y + BTN_H / 2);
 
-  // HOW TO PLAY 按钮
+  // how to play button
   const BTN2_W = 160;
   const BTN2_H = 28;
   const BTN2_X = width / 2 - BTN2_W / 2;
@@ -1036,14 +1036,14 @@ function drawTitle() {
   fill(progress2 > 0.5 ? color(5, 5, 10) : color(120, 180, 220));
   text('[ HOW TO PLAY ]', width / 2, BTN2_Y + BTN2_H / 2);
 
-  // 提示文字
+  // hint text
   let hintAlpha = map(sin(frameCount * 0.05), -1, 1, 80, 180);
   textSize(7);
   fill(80, 120, 160, hintAlpha);
   textAlign(CENTER);
   text('hold light on button for 1.5s', width / 2, BTN2_Y + BTN2_H + 22);
 
-  // 光点位置指示
+  // light pointer indicator
   if (trackingFound) {
     noFill();
     stroke(255, 255, 100, 200);
@@ -1054,7 +1054,7 @@ function drawTitle() {
     ellipse(pointer.x, pointer.y, 6, 6);
   }
 
-  // 渐晕
+  // vignette
   let grad = drawingContext.createRadialGradient(
     width / 2, height / 2, width * 0.2,
     width / 2, height / 2, width * 0.75
@@ -1266,7 +1266,7 @@ class FluidShadowMonster {
       }
 
       if (stealthActive) {
-        // 方案D：漂向船的最后已知位置，带随机偏移模拟感知误差
+        // drift toward last known boat position with random offset to simulate imprecise sensing
         this.stealthDriftTimer--;
         if (this.stealthDriftTimer <= 0) {
           let angle = random(TWO_PI);
